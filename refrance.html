@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task List Board — 3-Person Team</title>
+  <style>
+    :root {
+      --bg-app: #0d0e11;
+      --bg-surface: #14161a;
+      --bg-card: #191c22;
+      --bg-card-hover: #1f232b;
+      --border: #272b35;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --accent: #6366f1;
+      --late: #ef4444;
+      --due: #f59e0b;
+      --open: #3b82f6;
+      --done: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .member-filters {
+      display: flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn.active {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: #0d0e11;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    /* Summary Strip */
+    .summary-headline {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(90px, 140px));
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .kpi-num {
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .kpi-num.late { color: var(--late); }
+    .kpi-num.due { color: var(--due); }
+    .kpi-num.open { color: var(--open); }
+    .kpi-num.done { color: var(--done); }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Board Grid */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(260px, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1050px) {
+      .board {
+        grid-template-columns: repeat(2, minmax(260px, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      .board {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .column {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+
+    .col-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .col-count {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: #363c4a;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .priority-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .p-high { background: var(--late); }
+    .p-medium { background: var(--due); }
+    .p-low { background: var(--done); }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .card-desc {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      margin-bottom: 12px;
+      padding-left: 15px;
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      padding-left: 15px;
+      margin-bottom: 10px;
+    }
+
+    .meta-late {
+      color: #f87171;
+      font-weight: 500;
+    }
+
+    .assignee-pill {
+      background: #232732;
+      color: var(--text-secondary);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: flex-end;
+      padding-left: 15px;
+    }
+
+    select.move-select {
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+    }
+
+    .modal h2 {
+      font-size: 1rem;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-family: inherit;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <h1>Task List Board</h1>
+        <span class="badge">3-Person Team</span>
+      </div>
+
+      <div class="controls">
+        <div class="member-filters" id="memberFilters">
+          <button class="filter-btn active" data-member="ALL">All (3)</button>
+          <button class="filter-btn" data-member="Alex">Alex</button>
+          <button class="filter-btn" data-member="Maya">Maya</button>
+          <button class="filter-btn" data-member="Liam">Liam</button>
+        </div>
+        <button class="btn-primary" id="openModalBtn">+ New Task</button>
+      </div>
+    </div>
+
+    <p class="summary-headline" id="summaryHeadline"></p>
+
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-num late" id="kpiLate">0</div>
+        <div class="kpi-label">Late</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num due" id="kpiDueWeek">0</div>
+        <div class="kpi-label">Due this week</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num open" id="kpiOpen">0</div>
+        <div class="kpi-label">Open</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num done" id="kpiDone">0</div>
+        <div class="kpi-label">Done</div>
+      </div>
+    </div>
+
+    <div class="board" id="board"></div>
+  </div>
+
+  <!-- Add Task Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>New Task</h2>
+      <form id="taskForm">
+        <div class="field">
+          <label for="taskTitle">Title</label>
+          <input id="taskTitle" required placeholder="e.g., Finalize sprint scope" />
+        </div>
+        <div class="field">
+          <label for="taskDesc">Description</label>
+          <textarea id="taskDesc" rows="2" placeholder="Short context or acceptance note"></textarea>
+        </div>
+        <div class="field">
+          <label for="taskAssignee">Assignee</label>
+          <select id="taskAssignee">
+            <option value="Alex">Alex</option>
+            <option value="Maya">Maya</option>
+            <option value="Liam">Liam</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="taskPriority">Priority</label>
+          <select id="taskPriority">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="taskDue">Due status</label>
+          <input id="taskDue" value="Due this week" placeholder="e.g., 1 day late, Due Thu" />
+        </div>
+        <div class="field">
+          <label for="taskHours">Estimated hours</label>
+          <input id="taskHours" type="number" min="1" value="2" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn-primary">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const COLUMNS = ["To Do", "In Progress", "Review", "Done"];
+    let activeMember = "ALL";
+
+    let tasks = [
+      {
+        id: 1,
+        title: "Draft the launch checklist",
+        desc: "List every step from the final test to the launch note.",
+        status: "To Do",
+        priority: "high",
+        assignee: "Alex",
+        due: "2 days late",
+        isLate: true,
+        dueThisWeek: false,
+        hours: 3
+      },
+      {
+        id: 2,
+        title: "Write the onboarding email sequence",
+        desc: "",
+        status: "To Do",
+        priority: "medium",
+        assignee: "Maya",
+        due: "Due Tue",
+        isLate: false,
+        dueThisWeek: true,
+        hours: 4
+      },
+      {
+        id: 3,
+        title: "Design the pricing page hero",
+        desc: "Two options for the team to pick from.",
+        status: "In Progress",
+        priority: "high",
+        assignee: "Maya",
+        due: "1 day late",
+        isLate: true,
+        dueThisWeek: false,
+        hours: 5
+      },
+      {
+        id: 4,
+        title: "Fix the checkout timeout bug",
+        desc: "",
+        status: "In Progress",
+        priority: "high",
+        assignee: "Liam",
+        due: "Due tomorrow",
+        isLate: false,
+        dueThisWeek: true,
+        hours: 2
+      },
+      {
+        id: 5,
+        title: "Review the new logo options",
+        desc: "",
+        status: "Review",
+        priority: "medium",
+        assignee: "Alex",
+        due: "Due Mon",
+        isLate: false,
+        dueThisWeek: true,
+        hours: 1
+      },
+      {
+        id: 6,
+        title: "Set up the weekly analytics report",
+        desc: "One page: visits, sign-ups and tasks done.",
+        status: "Review",
+        priority: "low",
+        assignee: "Liam",
+        due: "Dec 14",
+        isLate: false,
+        dueThisWeek: false,
+        hours: 2
+      },
+      {
+        id: 7,
+        title: "Move the staging database",
+        desc: "",
+        status: "Done",
+        priority: "medium",
+        assignee: "Liam",
+        due: "Nov 30",
+        isLate: false,
+        dueThisWeek: false,
+        hours: 6
+      },
+      {
+        id: 8,
+        title: "Publish the monthly changelog",
+        desc: "",
+        status: "Done",
+        priority: "low",
+        assignee: "Alex",
+        due: "Dec 2",
+        isLate: false,
+        dueThisWeek: false,
+        hours: 1
+      }
+    ];
+
+    function getVisibleTasks() {
+      if (activeMember === "ALL") return tasks;
+      return tasks.filter(t => t.assignee === activeMember);
+    }
+
+    function render() {
+      const visible = getVisibleTasks();
+      const lateCount = visible.filter(t => t.isLate && t.status !== "Done").length;
+      const dueWeekCount = visible.filter(t => t.dueThisWeek && t.status !== "Done").length;
+      const openCount = visible.filter(t => t.status !== "Done").length;
+      const doneCount = visible.filter(t => t.status === "Done").length;
+
+      document.getElementById("kpiLate").textContent = lateCount;
+      document.getElementById("kpiDueWeek").textContent = dueWeekCount;
+      document.getElementById("kpiOpen").textContent = openCount;
+      document.getElementById("kpiDone").textContent = doneCount;
+
+      document.getElementById("summaryHeadline").textContent =
+        `${lateCount} late, ${dueWeekCount} due this week. ${openCount} open tasks.`;
+
+      const boardEl = document.getElementById("board");
+      boardEl.innerHTML = "";
+
+      COLUMNS.forEach(col => {
+        const colTasks = visible.filter(t => t.status === col);
+        const colDiv = document.createElement("section");
+        colDiv.className = "column";
+
+        colDiv.innerHTML = `
+          <div class="col-header">
+            <span class="col-title">${col}</span>
+            <span class="col-count">${colTasks.length}</span>
+          </div>
+          <div class="card-list">
+            ${colTasks.map(task => `
+              <article class="card">
+                <div class="card-title-row">
+                  <span class="priority-dot p-${task.priority}" title="${task.priority} priority"></span>
+                  <div class="card-title">${escapeHtml(task.title)}</div>
+                </div>
+                ${task.desc ? `<p class="card-desc">${escapeHtml(task.desc)}</p>` : ""}
+                <div class="card-meta">
+                  <span class="${task.isLate && task.status !== "Done" ? "meta-late" : ""}">${escapeHtml(task.due)}</span>
+                  <span class="assignee-pill">${escapeHtml(task.assignee)}</span>
+                  <span>${task.hours}h</span>
+                </div>
+                <div class="card-footer">
+                  <select class="move-select" data-id="${task.id}" aria-label="Move ${escapeHtml(task.title)}">
+                    <option value="" disabled selected>Move to</option>
+                    ${COLUMNS.filter(c => c !== task.status)
+                      .map(c => `<option value="${c}">${c}</option>`)
+                      .join("")}
+                  </select>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+        `;
+
+        boardEl.appendChild(colDiv);
+      });
+
+      document.querySelectorAll(".move-select").forEach(select => {
+        select.addEventListener("change", e => {
+          const id = Number(e.target.dataset.id);
+          const nextStatus = e.target.value;
+          const target = tasks.find(t => t.id === id);
+          if (target && nextStatus) {
+            target.status = nextStatus;
+            if (nextStatus === "Done") target.isLate = false;
+            render();
+          }
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Member filter buttons
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMember = btn.dataset.member;
+        render();
+      });
+    });
+
+    // Modal handling
+    const backdrop = document.getElementById("modalBackdrop");
+    document.getElementById("openModalBtn").addEventListener("click", () => {
+      backdrop.classList.add("open");
+      document.getElementById("taskTitle").focus();
+    });
+
+    document.getElementById("cancelModalBtn").addEventListener("click", () => {
+      backdrop.classList.remove("open");
+    });
+
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop) backdrop.classList.remove("open");
+    });
+
+    document.getElementById("taskForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const title = document.getElementById("taskTitle").value.trim();
+      if (!title) return;
+
+      const dueText = document.getElementById("taskDue").value.trim() || "Due this week";
+      const lowerDue = dueText.toLowerCase();
+
+      tasks.unshift({
+        id: Date.now(),
+        title,
+        desc: document.getElementById("taskDesc").value.trim(),
+        status: "To Do",
+        priority: document.getElementById("taskPriority").value,
+        assignee: document.getElementById("taskAssignee").value,
+        due: dueText,
+        isLate: lowerDue.includes("late"),
+        dueThisWeek: !lowerDue.includes("late") && (lowerDue.includes("week") || lowerDue.includes("due") || lowerDue.includes("tomorrow") || lowerDue.includes("mon") || lowerDue.includes("tue") || lowerDue.includes("wed") || lowerDue.includes("thu") || lowerDue.includes("fri")),
+        hours: Number(document.getElementById("taskHours").value) || 1
+      });
+
+      e.target.reset();
+      backdrop.classList.remove("open");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
