@@ -33,8 +33,10 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:-dev-auth-secret-please-change-in-production-32chars}
       AUTH_TRUST_HOST: "true"
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
-      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-TeamFlow123!}
-      SEED_WORKSPACE_NAME: ${SEED_WORKSPACE_NAME:-TeamFlow Studio}
+      ADMIN_NAME: ${ADMIN_NAME:-Admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@teamflow.dev}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-TeamFlow123!}
+      WORKSPACE_NAME: ${WORKSPACE_NAME:-TeamFlow Studio}
     ports:
       - "3000:3000"
     healthcheck:

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Lock, Mail, Sparkles } from "lucide-react";
+import { Loader2, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { loginAction } from "@/actions/auth.actions";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
@@ -20,13 +20,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-
-const DEMO_MEMBERS = [
-  { name: "Alex", role: "Owner", email: "alex@teamflow.dev", color: "#6366F1" },
-  { name: "Maya", role: "Admin", email: "maya@teamflow.dev", color: "#EC4899" },
-  { name: "Liam", role: "Member", email: "liam@teamflow.dev", color: "#10B981" },
-];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -56,21 +49,16 @@ export default function LoginPage() {
     });
   }
 
-  function fillDemoUser(email: string) {
-    form.setValue("email", email, { shouldValidate: true });
-    form.setValue("password", "TeamFlow123!", { shouldValidate: true });
-  }
-
   return (
     <Card className="border-border/80 bg-card/95 backdrop-blur-sm shadow-xl">
       <CardHeader className="space-y-1">
         <CardTitle className="text-lg">Sign in to workspace</CardTitle>
         <CardDescription>
-          Enter your team credentials to access your shared workspace
+          Enter your credentials to access your shared workspace
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
@@ -79,7 +67,7 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="alex@teamflow.dev"
+                placeholder="you@company.com"
                 className="pl-9"
                 {...form.register("email")}
               />
@@ -127,42 +115,6 @@ export default function LoginPage() {
             )}
           </Button>
         </form>
-
-        <div className="space-y-2.5 pt-1">
-          <div className="flex items-center gap-2">
-            <Separator className="flex-1" />
-            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <Sparkles className="size-3 text-primary" />
-              Seeded Demo Team
-            </span>
-            <Separator className="flex-1" />
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            {DEMO_MEMBERS.map((member) => (
-              <button
-                key={member.email}
-                type="button"
-                onClick={() => fillDemoUser(member.email)}
-                className="flex flex-col items-start rounded-lg border border-border bg-secondary/50 px-2.5 py-2 text-left transition-colors hover:border-primary/50 hover:bg-accent cursor-pointer"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="size-2 rounded-full"
-                    style={{ backgroundColor: member.color }}
-                  />
-                  <span className="text-xs font-medium">{member.name}</span>
-                </div>
-                <span className="text-[10px] text-muted-foreground">
-                  {member.role}
-                </span>
-              </button>
-            ))}
-          </div>
-          <p className="text-center text-[11px] text-muted-foreground">
-            Click a member to populate dev seed credentials, then click Sign in.
-          </p>
-        </div>
       </CardContent>
 
       <CardFooter className="justify-center border-t border-border pt-4">
